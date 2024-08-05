@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>USYD Cognitive Flexibility</title>
+    <script src="https://unpkg.com/jspsych@7.2.1"></script>
+    <script src="https://unpkg.com/@jspsych/plugin-instructions@1.0.0"></script>
+    <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@1.0.0"></script>
+    <link href="https://unpkg.com/jspsych@7.2.1/css/jspsych.css" rel="stylesheet" type="text/css" />
+    <script src="jspsych-microworld.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.3/jquery.min.js'></script>
+  <script src="https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.0/jquery-ui.min.js"></script>
+
+
+  </head>
+  <body></body>
+  <script>
+
+
+
+
+  //**********************//
+  // Initalise
+  //**********************//
+
+  var jsPsych = initJsPsych({
+    use_webaudio: false
+  });
+
+
+var subjectid = jsPsych.data.getURLVariable('subjectid');
+jsPsych.data.addProperties({subjectid: subjectid});
+
+
+experimentname = "microworld";
+user = "hilary";
+
+function saveData(filename, experiment, filedata){
+      var filename = '../users/'+user+'/' + experiment + '/Data/' + filename;
+       $.ajax({
+          type:'post',
+          cache: false,
+          url: 'https://cogflex.com.au/jspsych/jsPsych.php', // this is the path to the above PHP script
+          data: {filename: filename, filedata: filedata}
+       });
+    }
+
+
+
+  //**********************//
+  // Variables
+  //**********************//
+
+var startVal = 95;
+var goal = 100;
+var noTrials = 20;
+var trialnum = 0;
+var blocknum = 1;
+var set = 1;
+
+// Set Delay and conditions vectors
+var delays = [0,1,3];
+//var delays =  jsPsych.randomization.shuffle(delays);
+var delays = [delays[0], delays[0], delays[0],delays[1], delays[1], delays[1], delays[2], delays[2], delays[2]]
+
+var conditions = ["constant", "alternation", "normal"]
+//var conditions =  jsPsych.randomization.shuffle(conditions)
+var conditions = [conditions[0], conditions[1], conditions[2],conditions[0], conditions[1], conditions[2], conditions[0], conditions[1], conditions[2]]
+
+
+
+//const condition = conditions[Math.floor(Math.random() * conditions.length)];
+
+
+
+
+
+
+// Fixed
+var trackPenalty = [0];
+var trackDecision = [0];
+var trackTotal = [startVal];
+var cycles = noTrials/2;
+
+
+
+//**********************//
+// Example Instructions
+//**********************//
+
+instructions = {
+    type: jsPsychInstructions,
+    pages: [
+    `<p><b>Welcome to the Microworld Task<p/></b> In this task, you will take the role of someone who has just started a new business making ready-to-use compost. The site you have chosen has a limit on storage capacity. Having less than the storage capacity will not maximise your earning potential, whilst having more than the storage capacity incurs additional costs. So you must keep your inventory at this ideal level. </p> You will need to manage the production of compost to meet demands across 9 rounds. In each round there will be 20 decision periods where you decide to increase or decrease the number of bags you have. These decisions can take effect in the next period or a later period.  Your decisions should reflect the number bags of compost sold. Each period differs, sometimes sales will be constant, other times it will vary. </p> Please study the diagram below before moving forward and do not use external aid (e.g. pen and paper).
+    <p> <img src="intro.png"> </p>`,
+
+    ],
+    show_clickable_nav: true,
+    button_label_next: "Next",
+    allow_backward: false
+}
+
+
+
+
+newBlock = {
+    type: jsPsychInstructions,
+    pages: [
+    'You will now complete another round of the Microworld.  The factors in the instructions will continue to impact your inventory, but under different conditions.'
+
+    ],
+    show_clickable_nav: true,
+    button_label_next: "Next",
+    allow_backward: false
+}
+
+//**********************//
+// Trials
+//**********************//
+
+var stimulus = {
+    type: jsPsychMicroworld,
+    stimulus: `<div style="width:1000px;">
+        <p>You have started a new business making ready-to-use compost.</p>
+        <p>This required leasing an appropriate site to both make and store compost. The site you have chosen can store a total of <strong>` + goal + `</strong> compost bags. Having less than ` + goal + ` bags indicates that you have not maximised your working hours and earning potential, whilst having more than ` + goal + ` bags incurs additional and expensive short-term storage costs.
+        As a new business, customer purchases can vary period-by-period. Hence, you take inventory and replenish by making more compost at the end of each period. However, compost maturation is mainly dependent on temperature, so adding compost to your inventory can take time. On the other hand, having an excess in your inventory is unaffordable. You know that nearby community centres will happily take a donation of older compost from your inventory, but this removal process can take time to coordinate and confirm.</p>
+        <p><i>Decision History</i> displays your replenishment/removal choices in each previous period</p>
+        <p><i>Compost Bag Total</i> displays your current inventory, which is currently sitting at ` + startVal + ` compost bags.</p>
+        <hr>
+        <canvas id="out_chart_1" style="height: 90%; width: 90%;"></canvas>
+        <canvas id="out_chart_3" style="height: 90%; width: 90%;"></canvas>
+        <div>
+        </div>
+        <p>How many compost bags do you want to replenish or remove this week (e.g., Replenish: +1 and Remove: -1)? </p>
+        </div>`,
+    require_movement: false,
+    slider_start: 0,
+    startVal: startVal,
+    min: -20,
+    max: 20,
+    slider_width: 500,
+    goalColour: 'gold',
+    on_finish: function(data){
+
+    if(condition == "constant"){  outflow = 7;}
+    if(condition == "alternation"){  outflow = jsPsych.timelineVariable('outflow');}
+//    if(condition == "normal"){outflow = jsPsych.randomization.sampleNormal(9,2)}
+   if(condition == "normal"){outflow = jsPsych.randomization.sampleWithReplacement([10, 4, 18, 13, 17, 2, 13, 6, 12, 16, 15, 5, 8, 7, 9, 19, 1, 3, 11, 1],1)}
+
+
+    data.outflow = outflow;
+    data.delay = delay;
+    data.condition = condition;
+
+    // track decisions
+    trackDecision.push(data.response)
+
+    //track penalty
+    data.penalty = Math.abs(trackTotal.slice(-1)[0] + data.response-outflow - goal);
+    trackPenalty.push(Math.abs(trackTotal.slice(-1)[0] + data.response-outflow - goal))
+
+    // Set Total compost
+
+    if(trialnum < delay){
+      console.log(trackTotal.slice(-1)[0])
+      data.total = trackTotal.slice(-1)[0] - outflow;
+      trackTotal.push(trackTotal.slice(-1)[0] - outflow)
+
+    } else {
+    data.total = trackTotal.slice(-1)[0] + jsPsych.data.get().last(delay + 1).values()[0].response-outflow;
+    trackTotal.push(trackTotal.slice(-1)[0] + jsPsych.data.get().last(delay + 1).values()[0].response-outflow)
+  }
+    // index Trial
+    data.trialnum = trialnum;
+    trialnum = trialnum + 1;
+
+    }
+};
+
+
+var trial = {
+  timeline: [stimulus],
+  repetitions: cycles,
+   timeline_variables: [
+     {outflow: 4},
+     {outflow: 12},
+
+   ]
+}
+
+var block = {
+  timeline: [trial],
+  on_timeline_start: function(){
+    condition = conditions[blocknum-1];
+    delay = delays[blocknum-1];
+  },
+  on_timeline_finish: function(){
+    blocknum = ++blocknum;
+    trialnum = 0;
+
+    // Reset Figures
+     trackPenalty = [0];
+     trackDecision = [0];
+     trackTotal = [startVal];
+  },
+}
+
+var save_screen = {
+  type: jsPsychHtmlKeyboardResponse,
+  on_start: function(data){
+
+    var filestore =  jsPsych.randomization.randomID(32) + '.csv';
+    var all_data = jsPsych.data.get();
+    saveData(filestore, experimentname, all_data.csv());
+
+  },
+  stimulus: `<p>Saving. Please wait!</p>`,
+  trial_duration: 8000,
+
+    choices: "NO_KEYS"
+}
+
+
+
+var task_complete = {
+  type: jsPsychHtmlKeyboardResponse,
+  on_start: function(data){
+
+  },
+  stimulus: `<p>You've finished the task.</p>
+    <p><a href="https://sydney.au1.qualtrics.com/jfe/form/SV_7Pu5rX5wfCG1DVA?subjectid=` + subjectid + `">Click here to continue</a>.</p>`,
+    choices: "NO_KEYS"
+}
+
+    //**********************//
+    // Experiment
+    //**********************//
+
+    var timeline = [instructions, block, newBlock, block, newBlock, block, newBlock, block, newBlock, block, newBlock, block, newBlock, block, newBlock, block, newBlock, block, save_screen, task_complete];
+
+
+    jsPsych.run(timeline);
+
+
+
+
+//instructions,
+
+  </script>
+</html>
